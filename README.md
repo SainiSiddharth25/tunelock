@@ -1,6 +1,6 @@
 # ◎ TUNELOCK — Stop guessing. Start proving.
 
-**One-line pitch:** A tiny open-source experiment cockpit that finds hard-coded tuning parameters, compares competing code paths on real executed workloads, and proposes a gated, human-approved Flagsmith promotion.
+ A tiny open-source experiment cockpit that finds hard-coded tuning parameters, compares competing code paths on real executed workloads, and proposes a gated, human-approved Flagsmith promotion.
 
 **ZeroGuess → CodeDarwin → Airlock**, one workflow. Built for the Toggle Wars / Flagsmith hackathon.
 
@@ -143,8 +143,7 @@ Runtime requirements: Python 3.11+, official Flagsmith Python SDK >=6.6 (live), 
 
 ## Verify open-source Flagsmith (Track 3)
 
-Run the documented local Flagsmith stack with `bash scripts/selfhost-up.sh`, add the `tunelock_search_policy` feature in the local dashboard, and execute `python3 run.py selfhost-check` using the **local** Development SDK key. This checks remote flag evaluation using the same Python adapter as Cloud and sends a single local warehouse smoke event, without overwriting Cloud credentials. See [Track 3 self-hosted validation](docs/SELF_HOST_VALIDATION.md). Actual Docker/SDK screenshots are required before claiming validation completed.
-
+Run the documented local Flagsmith stack with `bash scripts/selfhost-up.sh`, add the `tunelock_search_policy` feature in the local dashboard, and execute `python3 run.py selfhost-check` using the **local** Development SDK key. This checks remote flag evaluation using the same Python adapter as Cloud and sends a single local warehouse smoke event, without overwriting Cloud credentials. See [Track 3 self-hosted validation](docs/SELF_HOST_VALIDATION.md).
 ## Open source / reuse
 
 MIT licence. Integrate `tunelock.flagsmith_bridge.LiveFlags` and `tunelock.core.SearchConfig` with a real service; change the benchmark workload and safe bounds to fit your application. See docs for deployment and reproduction.
