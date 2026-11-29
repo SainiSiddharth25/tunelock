@@ -16,6 +16,9 @@ import re
 import shutil
 import subprocess
 import tempfile
+from urllib.request import Request, ProxyHandler, HTTPRedirectHandler, build_opener
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 
 from .connection import ROOT
 from . import lab, scanner
@@ -241,3 +244,164 @@ def create(file: str, names: list[str], plan_id: str, project: str,
                      'Use the previewed SDK snippets to connect them in code after review. '
                      'Set up variations and experiments separately.',
     }
+
+
+# Browser FlagForge uses the documented local Management API rather than the
+# v2 CLI credential parser. Some self-hosted servers issue API keys whose
+# format is rejected by the CLI even when the Management API accepts them.
+# The other TUNELOCK agent skill still uses the official CLI.
+class _NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # Never forward an administrator token across redirects.
+
+
+def _local_opener():
+    return build_opener(ProxyHandler({}), _NoRedirects())
+
+
+def _api_request(path, key, *, method='GET', body=None, opener=None):
+    """Only allow requests to fixed local API paths, without redirects/proxies."""
+    if not path.startswith('/api/v1/') or '//' in path or chr(92) in path or '#' in path:
+        raise ValueError('Invalid local Management API path')
+    if not (lab.BASE_URL == 'http://localhost:8000'):
+        raise RuntimeError('Local Management API must be http://localhost:8000')
+    if not isinstance(key, str) or len(key) < 10 or any(x in key for x in ('*', '•', '\r', '\n')):
+        raise ValueError('Paste the FULL local Organisation API key from its one-time creation dialog, not the masked listing')
+    url = lab.BASE_URL + path
+    data = None if body is None else json.dumps(body, separators=(',', ':')).encode('utf-8')
+    request = Request(url, data=data, method=method, headers={
+        'Authorization': 'Api-Key ' + key,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+    })
+    try:
+        with (opener or _local_opener()).open(request, timeout=7) as response:
+            raw = response.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise RuntimeError('Local API response is unexpectedly large')
+            return json.loads(raw)
+    except HTTPError as exc:
+        if exc.code in (401, 403):
+            raise RuntimeError(f'LOCAL Flagsmith Management API returned HTTP {exc.code}. '
+                'Create an admin Organisation API key at localhost:8000, copy the FULL '
+                'secret immediately, and check that it belongs to the local organisation.') from None
+        if 300 <= exc.code < 400:
+            raise RuntimeError('Local API tried to redirect; request blocked to protect credentials') from None
+        raise RuntimeError(f'LOCAL Flagsmith Management API HTTP {exc.code}; no remote changes were assumed') from None
+    except (URLError, TimeoutError, OSError) as exc:
+        raise RuntimeError('Cannot reach local Flagsmith Management API at localhost:8000') from None
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError('Local Flagsmith Management API did not return valid JSON') from None
+
+
+def _api_list(path, key, *, opener=None):
+    """Bounded DRF pagination; never follow remote Next URLs with credentials."""
+    rows = []
+    visited = set()
+    for _ in range(15):
+        if path in visited:
+            raise RuntimeError('Local Management API pagination loop; stopped')
+        visited.add(path)
+        data = _api_request(path, key, opener=opener)
+        if isinstance(data, list):
+            rows.extend(data)
+            return rows
+        if not isinstance(data, dict) or not isinstance(data.get('results'), list):
+            raise RuntimeError('Unexpected local Flagsmith API listing; no changes made')
+        rows.extend(data['results'])
+        nxt = data.get('next')
+        if not nxt:
+            return rows
+        parsed = urlsplit(str(nxt))
+        if parsed.netloc and parsed.netloc != 'localhost:8000':
+            raise RuntimeError('Unexpected remote pagination URL; stopped')
+        if parsed.scheme and parsed.scheme != 'http':
+            raise RuntimeError('Unexpected pagination scheme; stopped')
+        path = parsed.path + ('?' + parsed.query if parsed.query else '')
+    raise RuntimeError('Local API pagination limit reached; stopped')
+
+
+def create_via_api(file: str, names: list[str], plan_id: str, project: str,
+                   organisation: str | None = None, *, phrase='', master_key=None,
+                   healthy=lab._http_healthy, opener=None):
+    """Local-only, browser-facing flag provisioning. No CLI credential-shape guess.
+
+    It verifies the complete preview and source fingerprint, resolves a project
+    using the authenticated local API, preflights all collisions, and only then
+    creates explicitly approved flags. No source changes, Cloud calls, or tokens
+    stored. API errors never include key material or raw response bodies.
+    """
+    plan = preview(file, names)
+    if plan_id != plan['plan_id']:
+        raise ValueError('Source changed or preview is missing; review again before creating')
+    if phrase != APPROVAL:
+        raise ValueError('Exact confirmation phrase CREATE LOCAL FLAGS required')
+    if not isinstance(project, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _.-]{0,99}', project):
+        raise ValueError('Provide the exact local Flagsmith project name or numeric ID')
+    if organisation and (not isinstance(organisation, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _.-]{0,99}', organisation)):
+        raise ValueError('Invalid local organisation name')
+    if not healthy():
+        raise RuntimeError('Local Flagsmith unavailable at http://localhost:8000')
+    key = master_key if master_key is not None else getpass('LOCAL Organisation API key: ').strip()
+    if not isinstance(key, str):
+        raise ValueError('Full local Organisation API key required')
+    # Non-mutating verification first. No CLI authentication/keyring dependency.
+    projects = _api_list('/api/v1/projects/', key, opener=opener)
+    matched = [p for p in projects if isinstance(p, dict) and
+               (str(p.get('id')) == project or p.get('name') == project)]
+    if not matched:
+        names_visible = ', '.join(p.get('name', '') for p in projects[:6] if isinstance(p, dict)) or '(none)'
+        raise ValueError(f'Project {project!r} not visible to the LOCAL management key. Available: {names_visible}')
+    if organisation:
+        orgs = _api_list('/api/v1/organisations/', key, opener=opener)
+        org_ids = {str(o['id']) for o in orgs if isinstance(o, dict) and
+                   (str(o.get('id')) == organisation or o.get('name') == organisation)}
+        if not org_ids:
+            raise ValueError(f'Organisation {organisation!r} not visible to local management key')
+        def org_id(p):
+            o=p.get('organisation')
+            return str(o.get('id')) if isinstance(o, dict) else str(o)
+        matched = [p for p in matched if org_id(p) in org_ids]
+    if len(matched) != 1 or not isinstance(matched[0].get('id'), int):
+        raise ValueError('Local project/organisation is ambiguous or not accessible; no flags created')
+    project_id = matched[0]['id']
+    path = f'/api/v1/projects/{project_id}/features/?is_archived=false'
+    features = _api_list(path, key, opener=opener)
+    if not isinstance(features, list) or any(not isinstance(f, dict) or not isinstance(f.get('name'), str) for f in features):
+        raise RuntimeError('Invalid local feature list; refusing to create blindly')
+    existing = {f['name']: f for f in features}
+    already = []
+    for flag in plan['flags']:
+        f = existing.get(flag['flag'])
+        if f is None:
+            continue
+        value = f.get('initial_value', f.get('default_value'))
+        if isinstance(value, dict):
+            value = value.get('value')
+        if value is None or str(value) != str(flag['default_value']):
+            raise ValueError(f'{flag["flag"]} exists with an unknown/different default. Nothing created')
+        already.append(flag['flag'])
+    created = []
+    for flag in plan['flags']:
+        if flag['flag'] in already:
+            continue
+        payload = {
+            'name': flag['flag'], 'initial_value': str(flag['default_value']),
+            'default_enabled': True,
+            'description': f'FlagForge: {flag["variable"]} from {plan["file"]}',
+        }
+        try:
+            result = _api_request(f'/api/v1/projects/{project_id}/features/', key,
+                                  method='POST', body=payload, opener=opener)
+        except RuntimeError as exc:
+            raise RuntimeError(f'Local feature creation stopped after {len(created)} creations; '
+                               'inspect local Features before retrying. ' + str(exc)) from None
+        if not isinstance(result, dict) or result.get('name') != flag['flag']:
+            raise RuntimeError(f'Local creation gave unexpected response after {len(created)} flags; inspect UI')
+        created.append(flag['flag'])
+    key = None
+    return {'ok': True, 'mode': 'FlagForge: approved local Management API creation',
+            'project': matched[0]['name'], 'remote_host': lab.BASE_URL,
+            'created': created, 'already_present': already, 'remote_changes': len(created),
+            'source_modified': False, 'cloud_connection_untouched': True,
+            'next_step': 'Verify the flags in your LOCAL Features view. Connecting your application code is a separate step.'}

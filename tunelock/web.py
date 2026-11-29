@@ -60,10 +60,10 @@ def serve(host="127.0.0.1",port=8765):
                     secret=payload.pop("local_management_key",None)
                     if not isinstance(secret,str) or not secret:
                         raise ValueError("Enter the LOCAL organisation API key (not the SDK key)")
-                    result=flagforge.create(
+                    result=flagforge.create_via_api(
                         payload.get("file",""),payload.get("names",[]),payload.get("plan_id",""),
                         payload.get("project",""),payload.get("organisation") or None,
-                        apply=True,phrase=payload.get("phrase",""),master_key=secret)
+                        phrase=payload.get("phrase",""),master_key=secret)
                 elif self.path=="/api/selfhost-audit":
                     secret = payload.get("sdk_key")
                     if not isinstance(secret, str) or not secret.strip():

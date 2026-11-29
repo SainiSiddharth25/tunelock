@@ -1,6 +1,6 @@
 # ◎ TUNELOCK — Stop guessing. Start proving.
 
- A tiny open-source experiment cockpit that finds hard-coded tuning parameters, compares competing code paths on real executed workloads, and proposes a gated, human-approved Flagsmith promotion.
+**One-line pitch:** A tiny open-source experiment cockpit that finds hard-coded tuning parameters, compares competing code paths on real executed workloads, and proposes a gated, human-approved Flagsmith promotion.
 
 **ZeroGuess → CodeDarwin → Airlock**, one workflow. Built for the Toggle Wars / Flagsmith hackathon.
 
@@ -52,7 +52,7 @@ embedding credentials. See [self-hosted validation](docs/SELF_HOST_VALIDATION.md
 
 In the TUNELOCK dashboard (`python3 run.py serve`), press **Scan** in ZeroGuess, tick one or more findings, and press **Review selected flags**. This produces a **read-only** preview with the exact new feature names and default values. Select the local project, enter a **local Organisation Master API key** (not an SDK key), approve the reviewed creation, and press **Add selected flags**. The browser clears the key immediately; it is not written to disk or included in reports. Refresh the local Flagsmith Features page to confirm the result.
 
-This is deliberately limited: **only `http://localhost:8000`**, only files inside this TUNELOCK repository, no edits to Python source, no modifications of existing flags. Existing flags with matching defaults are skipped; a conflicting existing value blocks the whole batch. Creation uses the official Flagsmith CLI v2, so the CLI must be installed, the local instance must be healthy, and your account must have permission to create features. Up to eight reviewed numeric candidates can be created in one batch. Multi-flag creation is not transactional: if a later API call fails, inspect the local project before retrying.
+This is deliberately limited: **only `http://localhost:8000`**, only files inside this TUNELOCK repository, no edits to Python source, no modifications of existing flags. Existing flags with matching defaults are skipped; a conflicting existing value blocks the whole batch. The browser uses the documented **local Flagsmith Management API** directly. The separate `forge-create` terminal command still uses the official Flagsmith CLI v2. The local instance must be healthy, and the Organisation API key must have permission to create features. Up to eight reviewed numeric candidates can be created in one batch. Multi-flag creation is not transactional: if a later API call fails, inspect the local project before retrying.
 
 For the CLI equivalent (preview first, then review the resulting plan ID):
 
@@ -206,7 +206,8 @@ Flagsmith Experimentation results. See [self-host setup and inspector usage](doc
 
 ## Verify open-source Flagsmith (Track 3)
 
-Run the documented local Flagsmith stack with `bash scripts/selfhost-up.sh`, add the `tunelock_search_policy` feature in the local dashboard, and execute `python3 run.py selfhost-check` using the **local** Development SDK key. This checks remote flag evaluation using the same Python adapter as Cloud and sends a single local warehouse smoke event, without overwriting Cloud credentials. See [Track 3 self-hosted validation](docs/SELF_HOST_VALIDATION.md).
+Run the documented local Flagsmith stack with `bash scripts/selfhost-up.sh`, add the `tunelock_search_policy` feature in the local dashboard, and execute `python3 run.py selfhost-check` using the **local** Development SDK key. This checks remote flag evaluation using the same Python adapter as Cloud and sends a single local warehouse smoke event, without overwriting Cloud credentials. See [Track 3 self-hosted validation](docs/SELF_HOST_VALIDATION.md). Actual Docker/SDK screenshots are required before claiming validation completed.
+
 ## Open source / reuse
 
 MIT licence. Integrate `tunelock.flagsmith_bridge.LiveFlags` and `tunelock.core.SearchConfig` with a real service; change the benchmark workload and safe bounds to fit your application. See docs for deployment and reproduction.
@@ -219,6 +220,4 @@ If **Add selected flags** cannot list features, check the **exact project name**
 inside `http://localhost:8000` (it may be `TUNELOCK-local`, not the Cloud
 project `TUNELOCK`). Use an **Organisation API key created in the local
 Flagsmith organisation**, not a Development SDK key or a Cloud organisation key.
-The FlagForge interface now diagnoses accessible local projects before retrying
-by project ID. Keys are not saved; a failed lookup does not create any features.
-
+The browser sends requests **only to `localhost:8000`** and uses the official `Authorization: Api-Key ...` management header. An existing key shown with asterisks is masked; create a new local key and copy the **full secret immediately** if needed. The browser does not depend on the CLI keychain or CLI token-shape validation. Keys are not saved; a failed preflight lookup does not create features.
