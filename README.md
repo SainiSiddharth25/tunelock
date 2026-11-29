@@ -17,6 +17,52 @@
 - **Approval:** a recorded decision requires the exact `APPROVE <id>` phrase. A live update additionally requires `APPLY <id>`, `--apply`, a management-authenticated Flagsmith CLI and `TUNELOCK_ALLOW_REMOTE_WRITES=1`. All mutations are disabled by default.
 - **Agent:** an optional, *real* OpenAI-compatible read-only model review (`review`) and a complete agent skill in `skills/tunelock/SKILL.md`. Without a model/API key, only the deterministic evidence engine runs; we do not mislabel it as an LLM agent.
 - **Shareable:** localhost dashboard, CLI, Docker image, reproducible tests, self-hosted Flagsmith setup docs.
+- **FlagForge (local-only):** tick the discovered Python variables, preview their proposed Flagsmith feature names/defaults, and create reviewed features in your local project. No automatic code rewrite or Cloud writes.
+
+## NEW: Lab Capsule — reproduce a complete Flagsmith test lab (Track 3)
+
+Our OSS integration is now more than a Docker connectivity check: **Lab Capsule**
+provides local readiness diagnostics, a safe upstream Docker launcher, a
+versioned experiment recipe, explicit local-only CLI provisioning, and the
+existing one-click Inspector to test the active remote configuration **and compare
+it to the checked-in recipe for configuration drift**.
+Other developers can repeat the same setup without reverse-engineering this
+README or sharing SDK keys. It is not a production deployment manager.
+
+```bash
+python3 run.py lab-doctor                        # no credentials, no writes
+python3 run.py lab-up                            # safely start or reuse local Flagsmith
+python3 run.py lab-recipe                        # view portable experiment definition
+python3 run.py lab-seed --project TUNELOCK-local  # preview; no changes
+# To create the local feature + two variants after reviewing the preview:
+python3 run.py lab-seed --project TUNELOCK-local --apply --phrase "SEED LOCAL LAB"
+python3 run.py selfhost-audit --queries 90       # read local config + compare
+```
+
+Use a **local** Organisation Master API key only when explicitly seeding;
+no Cloud credentials are used. The local admin account/organisation/project,
+warehouse toggle, experiment metrics and traffic assignment are initially
+configured in the Flagsmith UI. The same Docker instance can be verified in
+our dashboard under **Lab Capsule** and **Self-hosted Flagsmith Inspector**.
+The recipe lives at [`recipes/search-lab.json`](recipes/search-lab.json) and
+records variants, metric events, guardrails and benchmark setup without
+embedding credentials. See [self-hosted validation](docs/SELF_HOST_VALIDATION.md).
+
+## NEW: FlagForge — turn discovered constants into local flags (Track 3)
+
+In the TUNELOCK dashboard (`python3 run.py serve`), press **Scan** in ZeroGuess, tick one or more findings, and press **Review selected flags**. This produces a **read-only** preview with the exact new feature names and default values. Select the local project, enter a **local Organisation Master API key** (not an SDK key), approve the reviewed creation, and press **Add selected flags**. The browser clears the key immediately; it is not written to disk or included in reports. Refresh the local Flagsmith Features page to confirm the result.
+
+This is deliberately limited: **only `http://localhost:8000`**, only files inside this TUNELOCK repository, no edits to Python source, no modifications of existing flags. Existing flags with matching defaults are skipped; a conflicting existing value blocks the whole batch. Creation uses the official Flagsmith CLI v2, so the CLI must be installed, the local instance must be healthy, and your account must have permission to create features. Up to eight reviewed numeric candidates can be created in one batch. Multi-flag creation is not transactional: if a later API call fails, inspect the local project before retrying.
+
+For the CLI equivalent (preview first, then review the resulting plan ID):
+
+```bash
+python3 run.py forge-preview --file examples/tuning_example.py --select SEARCH_CANDIDATE_LIMIT RETRY_TIMEOUT_MS
+# After reviewing the plan, with your exact <plan_id> from the preview:
+python3 run.py forge-create --file examples/tuning_example.py --select SEARCH_CANDIDATE_LIMIT RETRY_TIMEOUT_MS --plan-id <plan_id> --project TUNELOCK-local --apply --phrase "CREATE LOCAL FLAGS"
+```
+
+Creating a flag is **not** the same as wiring it into application code. The preview includes example Python SDK lookup snippets, which should be reviewed and integrated separately. The experiment/metrics still require setup in Flagsmith. This makes existing code easier to adopt into a self-hosted workflow without pretending deployment is automatic.
 
 ## Try it immediately — no API keys
 
@@ -141,6 +187,23 @@ Runtime requirements: Python 3.11+, official Flagsmith Python SDK >=6.6 (live), 
 - No background autonomous production changes, arbitrary code execution, or automatic removal of old implementations.
 - Optional LLM reviews are genuinely model-generated only when a provider key is configured; record the provider's token fields and the full agent trace for a Track 4 token-efficiency claim.
 
+## OSS Inspector — read-only configuration preflight (Track 3)
+
+TUNELOCK now includes a **self-hosted Flagsmith Inspector** rather than only a
+connection smoke test. With self-hosted Flagsmith running on `localhost:8000`,
+open the TUNELOCK dashboard (`python3 run.py serve`), scroll to **Self-hosted
+Flagsmith Inspector**, enter the **local** SDK key and press **Verify & compare**.
+The dashboard loads the current configuration from your *real* local Flagsmith
+instance, validates its schema, runs the same synthetic test queries against
+alternative implementations, shows guardrail passes/blocks, and lets you
+**download sanitized evidence**. No code or remote flags are changed, no events
+are emitted, and the SDK key is never saved or included in the report.
+
+For the terminal equivalent, run `python3 run.py selfhost-audit --queries 90`.
+The result is saved under `.tunelock/selfhost-audit.json` (gitignored). This
+is an offline preflight with an actual Flagsmith read, **not** native
+Flagsmith Experimentation results. See [self-host setup and inspector usage](docs/SELF_HOST_VALIDATION.md#5-new-read-only-oss-inspector-reusable-preflight).
+
 ## Verify open-source Flagsmith (Track 3)
 
 Run the documented local Flagsmith stack with `bash scripts/selfhost-up.sh`, add the `tunelock_search_policy` feature in the local dashboard, and execute `python3 run.py selfhost-check` using the **local** Development SDK key. This checks remote flag evaluation using the same Python adapter as Cloud and sends a single local warehouse smoke event, without overwriting Cloud credentials. See [Track 3 self-hosted validation](docs/SELF_HOST_VALIDATION.md).
@@ -149,3 +212,13 @@ Run the documented local Flagsmith stack with `bash scripts/selfhost-up.sh`, add
 MIT licence. Integrate `tunelock.flagsmith_bridge.LiveFlags` and `tunelock.core.SearchConfig` with a real service; change the benchmark workload and safe bounds to fit your application. See docs for deployment and reproduction.
 
 **Official sources:** [Flagsmith Experimentation](https://docs.flagsmith.com/experimentation) · [Run an Experiment](https://docs.flagsmith.com/experimentation/run-an-experiment) · [Self-Hosting](https://docs.flagsmith.com/experimentation/self-hosting) · [Flagsmith CLI](https://docs.flagsmith.com/integrating-with-flagsmith/CLI).
+
+### FlagForge troubleshooting (self-hosted only)
+
+If **Add selected flags** cannot list features, check the **exact project name**
+inside `http://localhost:8000` (it may be `TUNELOCK-local`, not the Cloud
+project `TUNELOCK`). Use an **Organisation API key created in the local
+Flagsmith organisation**, not a Development SDK key or a Cloud organisation key.
+The FlagForge interface now diagnoses accessible local projects before retrying
+by project ID. Keys are not saved; a failed lookup does not create any features.
+

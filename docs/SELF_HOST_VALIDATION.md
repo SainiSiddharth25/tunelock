@@ -92,3 +92,106 @@ docker compose down
 Do **not** run `docker compose down -v` unless you intentionally want to delete the local database.
 
 This is an SDK-based *reusable integration and Docker setup* for developers; it is **not** an extension installed inside the Flagsmith dashboard, and it is not claimed to be production-ready.
+
+## 5. New: Read-only OSS Inspector (reusable preflight)
+
+The original `selfhost-check` verifies a live SDK feature read and submits a
+smoke event. The **OSS Inspector** adds a developer-facing tool: it reads the
+*actual effective default configuration* from self-hosted Flagsmith, validates
+its schema, runs bounded paired local comparisons with alternative search
+implementations, applies the same simple Airlock checks, and produces a
+sanitized report. No management token, admin writes, or event tracking.
+
+### In the browser (one-button workflow)
+
+Start TUNELOCK with `python3 run.py serve`, open `http://localhost:8765`,
+and scroll to **Self-hosted Flagsmith Inspector**. Paste the **local** SDK
+environment key (not your Cloud key) into the password field, then click
+**Verify & compare**. The key is sent only to the localhost TUNELOCK process
+and is cleared from the form immediately. It is not saved or returned in the
+report. The server connects only to `http://localhost:8000/api/v1/`.
+
+Results show the remote active configuration, its SHA-256 fingerprint, accuracy
+and measured p95 for the active config and any *different* local challenger
+configs. Use **Download sanitized JSON evidence** for your Track 3 demo.
+
+### In the terminal
+
+```bash
+# Your self-hosted Flagsmith must already be running on http://localhost:8000
+python3 run.py selfhost-audit --queries 90
+# Paste the LOCAL SDK environment key when asked (input is hidden).
+```
+
+Or set `FLAGSMITH_SELFHOST_SDK_KEY` in the current shell; don't commit it.
+The report is written to `.tunelock/selfhost-audit.json` (gitignored).
+
+**Meaning and boundaries:** This uses *real, read-only Flagsmith SDK data* for
+the active flag and *real local search executions* for the comparison. It does
+**not** pull configured multivariate weights, test segment/identity overrides,
+run an experiment on your self-hosted instance, or establish statistical
+significance. The command never uses the saved Cloud SDK credentials.
+
+The inspector is a reusable example of a sidecar workflow for validating
+configuration contracts around a self-hosted feature flag. To adapt it to
+another application, replace the `SearchConfig` validation and the `evaluate`
+workload with your application's own bounded contract and tests.
+
+## 6. NEW: Lab Capsule for reproducible onboarding
+
+Flagsmith's upstream Compose starts the infrastructure, but a new developer
+would still have to rediscover the exact feature schema, variant values, metric
+events, and reproducible benchmark. **Lab Capsule** packages those into a
+versioned recipe and exposes read-only readiness status inside the dashboard.
+
+### Simplest path for a fresh contributor
+
+1. Run `python3 run.py lab-doctor`: this checks Docker, the running engine,
+   Compose v2 and the local Flagsmith health endpoint, without changing anything.
+2. Run `python3 run.py lab-up`: this reuses a healthy instance or starts the
+   official upstream Compose in `~/flagsmith-local`; it refuses to stop
+   processes already using local ports 8000/8001. It doesn't delete volumes.
+3. Open http://localhost:8000 and create your local admin account, organisation
+   and project, or reuse the project already set up.
+4. Run `python3 run.py lab-recipe` to review the **same** search configuration
+   and metric/guardrail recipe shipped with the source.
+5. Preview provisioning with
+   `python3 run.py lab-seed --project TUNELOCK-local`. Nothing changes.
+6. If your project does not already have the feature and you want to create it,
+   use `python3 run.py lab-seed --project TUNELOCK-local --apply --phrase "SEED LOCAL LAB"`.
+   It prompts privately for a **local** organisation management API key, uses
+   the official Flagsmith CLI v2, and refuses to modify any existing feature.
+   Use `--organisation YOUR_LOCAL_ORG` if needed to resolve the project name.
+7. In local Flagsmith, enable the **Flagsmith database** warehouse, create the
+   metrics from `recipes/search-lab.json`, and configure the experiment split.
+   These last steps remain manual because the CLI tool does not promise a
+   complete supported experiment/metric provisioning workflow.
+8. Open TUNELOCK's dashboard, click **Check local setup**, then in the
+   **Self-hosted Flagsmith Inspector** supply the local SDK key and click
+   **Verify & compare**. Save its sanitized evidence report. The Inspector also compares the active
+config against the versioned recipe to highlight differences; differences
+may be deliberate and are not automatically treated as unsafe.
+
+The new commands work only with `http://localhost:8000`; none of them may
+write to Cloud. `lab-doctor`, `lab-recipe`, and the Inspector never change flags.
+`lab-up` changes Docker state locally but is safe to rerun. `lab-seed` can
+create new local flags only with the exact approval phrase and a local
+management token. That token is neither printed nor persisted. A failed
+provisioning step is reported clearly, not silently retried.
+
+The recipe and audit establish reproducibility, not statistical significance.
+Native experiment statistics still come from Flagsmith's warehouse.
+
+## 7. FlagForge — create reviewed flags from discovered variables
+
+After starting the local server and installing the official CLI v2, run
+`python3 run.py serve`. In the ZeroGuess scanner, click **Scan**, check
+the variables you want, click **Review selected flags**, and confirm the
+project/name/default mapping. Enter a *local organisation management API key*,
+check the approval box, then click **Add selected flags**. Repeated creation
+with the same default is a no-op; an existing conflicting default is rejected.
+
+FlagForge is explicitly bound to `http://localhost:8000` and has no Cloud
+management path. No keys are stored, no application code is edited, and
+creating a flag does **not** automatically change runtime behaviour. SDK
+wiring and experiment creation remain a reviewable follow-up.

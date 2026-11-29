@@ -1,7 +1,7 @@
 import argparse
 import json
 import sys
-from . import store, workflow, scanner, agent, connection, skill_agent, selfhost
+from . import store, workflow, scanner, agent, connection, skill_agent, selfhost, oss_inspector, lab, flagforge
 from .core import SearchConfig, search
 
 def output(obj):print(json.dumps(obj,indent=2,ensure_ascii=False))
@@ -20,6 +20,30 @@ def main(argv=None):
     s=sp.add_parser("selfhost-check",help="Verify local Flagsmith integration without changing Cloud credentials")
     s.add_argument("--sdk-url",default="http://localhost:8000/api/v1/")
     s.add_argument("--events-url",default="http://localhost:8000/api/")
+    sp.add_parser("lab-doctor",help="Read-only Docker/Flagsmith readiness check + actionable next step")
+    s=sp.add_parser("lab-up",help="Safely start official self-hosted Flagsmith in an isolated workspace")
+    s.add_argument("--workspace",default=None)
+    s.add_argument("--timeout",type=int,default=150)
+    sp.add_parser("lab-recipe",help="Print portable, versioned search experiment recipe (no credentials)")
+    s=sp.add_parser("lab-seed",help="Preview or explicitly create TUNELOCK variants in a LOCAL Flagsmith project")
+    s.add_argument("--project",required=True)
+    s.add_argument("--organisation",default=None)
+    s.add_argument("--apply",action="store_true")
+    s.add_argument("--phrase",default="")
+    s=sp.add_parser("forge-preview",help="Preview new LOCAL Flagsmith features from selected ZeroGuess candidates")
+    s.add_argument("--file",required=True)
+    s.add_argument("--select",nargs="+",required=True)
+    s=sp.add_parser("forge-create",help="Explicitly create reviewed flags in LOCAL Flagsmith, without changing source")
+    s.add_argument("--file",required=True)
+    s.add_argument("--select",nargs="+",required=True)
+    s.add_argument("--plan-id",default="")
+    s.add_argument("--project",default="")
+    s.add_argument("--organisation",default="")
+    s.add_argument("--apply",action="store_true")
+    s.add_argument("--phrase",default="")
+    s=sp.add_parser("selfhost-audit",help="Read local Flagsmith config and rehearse candidates with no remote writes")
+    s.add_argument("--sdk-url",default="http://localhost:8000/api/v1/")
+    s.add_argument("--queries",type=int,default=90)
     s=sp.add_parser("scan",help="Read-only numeric tuning scanner")
     s.add_argument("file")
     s=sp.add_parser("search",help="Try one config/search variant")
@@ -41,6 +65,15 @@ def main(argv=None):
         elif args.command=="skill-demo":output(skill_agent.demo(model=args.model))
         elif args.command=="connect":output(connection.connect_interactive())
         elif args.command=="selfhost-check":output(selfhost.check(sdk_url=args.sdk_url,events_url=args.events_url))
+        elif args.command=="lab-doctor":output(lab.doctor())
+        elif args.command=="lab-up":output(lab.up(workspace=args.workspace,timeout=args.timeout))
+        elif args.command=="lab-recipe":output(lab.recipe())
+        elif args.command=="lab-seed":output(lab.seed(project=args.project,organisation=args.organisation,
+                                                       apply=args.apply,phrase=args.phrase))
+        elif args.command=="forge-preview":output(flagforge.preview(args.file,args.select))
+        elif args.command=="forge-create":output(flagforge.create(args.file,args.select,args.plan_id,args.project,
+                                           organisation=args.organisation or None,apply=args.apply,phrase=args.phrase))
+        elif args.command=="selfhost-audit":output(oss_inspector.audit(sdk_url=args.sdk_url,queries=args.queries))
         elif args.command=="scan":output(scanner.scan(args.file))
         elif args.command=="search":
             from .core import VARIANTS

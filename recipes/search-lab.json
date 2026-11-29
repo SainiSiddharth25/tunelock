@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "name": "TUNELOCK Search Lab",
+  "description": "Portable, synthetic documentation-search experiment recipe for local Flagsmith.",
+  "feature": "tunelock_search_policy",
+  "default": {"key":"baseline","algorithm":"linear","candidate_limit":800,"threshold":0.15},
+  "variants": [
+    {"key":"evolve_12","algorithm":"indexed","candidate_limit":12,"threshold":0.15},
+    {"key":"evolve_48","algorithm":"indexed","candidate_limit":48,"threshold":0.15}
+  ],
+  "metric": {"name":"TUNELOCK Search Success Rate","type":"Occurrence","event":"tunelock_search_hit","direction":"increase"},
+  "guardrail": {"name":"TUNELOCK Search Latency","type":"Mean","event":"tunelock_search_latency_ms","direction":"decrease"},
+  "allocation": {"units":"identity","percentage":100,"variant_weights":"Equal allocation configured in the Flagsmith experiment UI; not by seeding the feature"},
+  "workload": {"description":"Synthetic documentation corpus; known-answer top-three search queries", "queries":90, "seed":73},
+  "airlock": {"maximum_accuracy_drop_percentage_points":1.0,"maximum_p95_latency_increase_percentage":25,"minimum_cases_per_variant":30},
+  "limits": ["Not a production safety proof", "Requires an active Flagsmith experiment for official results", "Requires the warehouse and metrics to be configured manually in Flagsmith UI"]
+}
