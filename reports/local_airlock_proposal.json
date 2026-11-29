@@ -1,0 +1,49 @@
+{
+  "id": "498226c4",
+  "run_id": "d40a22ce0a",
+  "status": "pending",
+  "mode": "local",
+  "selected": "evolve_48",
+  "gates": [
+    {
+      "variant": "baseline",
+      "accuracy_ok": true,
+      "latency_ok": true,
+      "sample_ok": true,
+      "passed": true,
+      "hit_rate": 1.0,
+      "p95_ms": 14.1716
+    },
+    {
+      "variant": "evolve_12",
+      "accuracy_ok": false,
+      "latency_ok": true,
+      "sample_ok": true,
+      "passed": false,
+      "hit_rate": 0.9806,
+      "p95_ms": 0.7075
+    },
+    {
+      "variant": "evolve_48",
+      "accuracy_ok": true,
+      "latency_ok": true,
+      "sample_ok": true,
+      "passed": true,
+      "hit_rate": 0.9972,
+      "p95_ms": 1.7204
+    }
+  ],
+  "notes": [
+    "Human approval never overrides a failing gate",
+    "Local benchmark is a rehearsal; the Flagsmith experiment must separately demonstrate results",
+    "A/B test assignment is not paired; interpret small live samples cautiously",
+    "Stop the Flagsmith experiment before updating a locked flag",
+    "Production rollout is opt-in and requires separate CLI confirmation"
+  ],
+  "configuration": {
+    "key": "evolve_48",
+    "algorithm": "indexed",
+    "candidate_limit": 48,
+    "threshold": 0.15
+  }
+}

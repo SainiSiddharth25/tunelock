@@ -1,0 +1,358 @@
+{
+  "run_id": "d40a22ce0a",
+  "mode": "local",
+  "seed": 73,
+  "queries": 360,
+  "executions": 1080,
+  "created_at": "2026-11-29T09:49:57.326508+00:00",
+  "corpus_documents": 440,
+  "case_set_sha": "9ffd9fb298e2",
+  "wall_seconds": 4.478,
+  "results": [
+    {
+      "variant": "baseline",
+      "n": 360,
+      "hits": 360,
+      "hit_rate": 1.0,
+      "p50_ms": 10.4324,
+      "p95_ms": 14.1716,
+      "mean_ms": 10.6605,
+      "configuration": {
+        "key": "baseline",
+        "algorithm": "linear",
+        "candidate_limit": 800,
+        "threshold": 0.15
+      },
+      "incorrect_examples": []
+    },
+    {
+      "variant": "evolve_12",
+      "n": 360,
+      "hits": 353,
+      "hit_rate": 0.9806,
+      "p50_ms": 0.4797,
+      "p95_ms": 0.7075,
+      "mean_ms": 0.4986,
+      "configuration": {
+        "key": "evolve_12",
+        "algorithm": "indexed",
+        "candidate_limit": 12,
+        "threshold": 0.15
+      },
+      "incorrect_examples": [
+        {
+          "query": "fstp fl pldng gd",
+          "expected": "guide-066",
+          "returned": [
+            "guide-046",
+            "guide-061",
+            "guide-063"
+          ]
+        },
+        {
+          "query": "fstp tstng gd",
+          "expected": "guide-078",
+          "returned": [
+            "guide-061",
+            "guide-063",
+            "guide-045"
+          ]
+        },
+        {
+          "query": "nglr thrztn gd",
+          "expected": "guide-336",
+          "returned": [
+            "guide-116",
+            "guide-096",
+            "guide-108"
+          ]
+        },
+        {
+          "query": "fstp fl pldng gd",
+          "expected": "guide-066",
+          "returned": [
+            "guide-046",
+            "guide-061",
+            "guide-063"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "evolve_48",
+      "n": 360,
+      "hits": 359,
+      "hit_rate": 0.9972,
+      "p50_ms": 1.2564,
+      "p95_ms": 1.7204,
+      "mean_ms": 1.2617,
+      "configuration": {
+        "key": "evolve_48",
+        "algorithm": "indexed",
+        "candidate_limit": 48,
+        "threshold": 0.15
+      },
+      "incorrect_examples": [
+        {
+          "query": "nglr thrztn gd",
+          "expected": "guide-336",
+          "returned": [
+            "guide-036",
+            "guide-116",
+            "guide-016"
+          ]
+        }
+      ]
+    }
+  ],
+  "nonenrolled": 0,
+  "source": "local paired benchmark (not Flagsmith)",
+  "limitations": [
+    "Synthetic documentation corpus and query workloads, not production users",
+    "Runtime measured locally and sensitive to hardware/cache and workload order",
+    "No inferred statistical win probability from local report",
+    "Live experiment analysis requires exposures and metric results in the Flagsmith warehouse"
+  ],
+  "examples": [
+    {
+      "identity": "tl-d40a22ce0a-0000",
+      "variant": "baseline",
+      "config": {
+        "key": "baseline",
+        "algorithm": "linear",
+        "candidate_limit": 800,
+        "threshold": 0.15
+      },
+      "query": "Docker configuration",
+      "expected": "guide-213",
+      "kind": "short",
+      "hit": true,
+      "latency_ms": 11.5033,
+      "returned": [
+        "guide-213",
+        "guide-113",
+        "guide-208"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0000",
+      "variant": "evolve_12",
+      "config": {
+        "key": "evolve_12",
+        "algorithm": "indexed",
+        "candidate_limit": 12,
+        "threshold": 0.15
+      },
+      "query": "Docker configuration",
+      "expected": "guide-213",
+      "kind": "short",
+      "hit": true,
+      "latency_ms": 5.9626,
+      "returned": [
+        "guide-213",
+        "guide-113",
+        "guide-033"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0000",
+      "variant": "evolve_48",
+      "config": {
+        "key": "evolve_48",
+        "algorithm": "indexed",
+        "candidate_limit": 48,
+        "threshold": 0.15
+      },
+      "query": "Docker configuration",
+      "expected": "guide-213",
+      "kind": "short",
+      "hit": true,
+      "latency_ms": 1.1005,
+      "returned": [
+        "guide-213",
+        "guide-113",
+        "guide-208"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0001",
+      "variant": "baseline",
+      "config": {
+        "key": "baseline",
+        "algorithm": "linear",
+        "candidate_limit": 800,
+        "threshold": 0.15
+      },
+      "query": "Nextjs confiugration guide",
+      "expected": "guide-093",
+      "kind": "typo",
+      "hit": true,
+      "latency_ms": 13.4321,
+      "returned": [
+        "guide-093",
+        "guide-088",
+        "guide-099"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0001",
+      "variant": "evolve_12",
+      "config": {
+        "key": "evolve_12",
+        "algorithm": "indexed",
+        "candidate_limit": 12,
+        "threshold": 0.15
+      },
+      "query": "Nextjs confiugration guide",
+      "expected": "guide-093",
+      "kind": "typo",
+      "hit": true,
+      "latency_ms": 0.7426,
+      "returned": [
+        "guide-093",
+        "guide-088",
+        "guide-082"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0001",
+      "variant": "evolve_48",
+      "config": {
+        "key": "evolve_48",
+        "algorithm": "indexed",
+        "candidate_limit": 48,
+        "threshold": 0.15
+      },
+      "query": "Nextjs confiugration guide",
+      "expected": "guide-093",
+      "kind": "typo",
+      "hit": true,
+      "latency_ms": 1.6242,
+      "returned": [
+        "guide-093",
+        "guide-088",
+        "guide-099"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0002",
+      "variant": "baseline",
+      "config": {
+        "key": "baseline",
+        "algorithm": "linear",
+        "candidate_limit": 800,
+        "threshold": 0.15
+      },
+      "query": "Terraform logging",
+      "expected": "guide-384",
+      "kind": "short",
+      "hit": true,
+      "latency_ms": 10.094,
+      "returned": [
+        "guide-384",
+        "guide-382",
+        "guide-392"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0002",
+      "variant": "evolve_12",
+      "config": {
+        "key": "evolve_12",
+        "algorithm": "indexed",
+        "candidate_limit": 12,
+        "threshold": 0.15
+      },
+      "query": "Terraform logging",
+      "expected": "guide-384",
+      "kind": "short",
+      "hit": true,
+      "latency_ms": 0.3433,
+      "returned": [
+        "guide-384",
+        "guide-382",
+        "guide-392"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0002",
+      "variant": "evolve_48",
+      "config": {
+        "key": "evolve_48",
+        "algorithm": "indexed",
+        "candidate_limit": 48,
+        "threshold": 0.15
+      },
+      "query": "Terraform logging",
+      "expected": "guide-384",
+      "kind": "short",
+      "hit": true,
+      "latency_ms": 0.9995,
+      "returned": [
+        "guide-384",
+        "guide-382",
+        "guide-392"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0003",
+      "variant": "baseline",
+      "config": {
+        "key": "baseline",
+        "algorithm": "linear",
+        "candidate_limit": 800,
+        "threshold": 0.15
+      },
+      "query": "pytrch fl pldng gd",
+      "expected": "guide-366",
+      "kind": "compressed",
+      "hit": true,
+      "latency_ms": 10.4927,
+      "returned": [
+        "guide-366",
+        "guide-266",
+        "guide-364"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0003",
+      "variant": "evolve_12",
+      "config": {
+        "key": "evolve_12",
+        "algorithm": "indexed",
+        "candidate_limit": 12,
+        "threshold": 0.15
+      },
+      "query": "pytrch fl pldng gd",
+      "expected": "guide-366",
+      "kind": "compressed",
+      "hit": true,
+      "latency_ms": 0.4055,
+      "returned": [
+        "guide-366",
+        "guide-364",
+        "guide-361"
+      ]
+    },
+    {
+      "identity": "tl-d40a22ce0a-0003",
+      "variant": "evolve_48",
+      "config": {
+        "key": "evolve_48",
+        "algorithm": "indexed",
+        "candidate_limit": 48,
+        "threshold": 0.15
+      },
+      "query": "pytrch fl pldng gd",
+      "expected": "guide-366",
+      "kind": "compressed",
+      "hit": true,
+      "latency_ms": 1.2506,
+      "returned": [
+        "guide-366",
+        "guide-266",
+        "guide-364"
+      ]
+    }
+  ]
+}

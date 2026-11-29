@@ -1,0 +1,2 @@
+# Install only for live Flagsmith event-ingested experiments.
+flagsmith>=6.6.0,<7

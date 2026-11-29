@@ -1,0 +1,13 @@
+# Local-only TUNELOCK dashboard. Start upstream Flagsmith separately per docs.
+services:
+  tunelock:
+    build: .
+    environment:
+      TUNELOCK_DOCKER_LOCALHOST: "1"
+      TUNELOCK_DB: /app/.tunelock/evidence.sqlite3
+    volumes:
+      - tunelock_evidence:/app/.tunelock
+    ports:
+      - "127.0.0.1:8765:8765"
+volumes:
+  tunelock_evidence:

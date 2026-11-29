@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.tunelock/
+flagsmith.json
+flagsmith/flagsmith.env
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.sqlite3*
+*.log
+.venv/
+*.zip
